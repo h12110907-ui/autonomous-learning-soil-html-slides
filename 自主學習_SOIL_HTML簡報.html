@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>從 SOIL 教學心法重構 AI 時代的自主學習歷程</title>
+  <style>
+    :root {
+      --ink: #171717;
+      --muted: #5f6368;
+      --line: #c7c7c7;
+      --soft: #f7f7f5;
+      --paper: #fffefa;
+      --orange: #f26b21;
+      --orange-soft: #fff1e8;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: #e9e9e6;
+      color: var(--ink);
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .slide {
+      position: relative;
+      width: min(100%, calc(100vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 36px);
+      background: var(--paper);
+      border: 1px solid #d8d8d4;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: none;
+      padding: 46px 58px 44px;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 20px;
+      border: 2px solid #efefea;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 48px;
+    }
+
+    .page-no {
+      width: 50px;
+      height: 50px;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: #fff;
+      font-size: 23px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .course {
+      color: var(--muted);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0;
+      padding-top: 2px;
+    }
+
+    .orange-rule {
+      width: 88px;
+      height: 6px;
+      background: var(--orange);
+      margin-top: 6px;
+    }
+
+    h1 {
+      position: relative;
+      z-index: 1;
+      margin: 18px 0 20px;
+      text-align: center;
+      font-size: 46px;
+      line-height: 1.15;
+      letter-spacing: 0;
+      font-weight: 950;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      height: calc(100% - 182px);
+      display: grid;
+      align-items: center;
+    }
+
+    .takeaway {
+      position: absolute;
+      left: 58px;
+      right: 132px;
+      bottom: 34px;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 15px;
+      border: 2px solid var(--orange);
+      background: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      z-index: 2;
+    }
+
+    .takeaway .bulb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--orange);
+      color: #fff;
+      font-size: 16px;
+      flex: 0 0 auto;
+    }
+
+    .count {
+      position: absolute;
+      right: 58px;
+      bottom: 42px;
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 800;
+      z-index: 2;
+    }
+
+    .nav {
+      position: fixed;
+      right: 22px;
+      top: 18px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .nav button {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #bcbcbc;
+      background: #fff;
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .nav button:hover,
+    .nav button:focus-visible {
+      outline: 3px solid var(--orange);
+      outline-offset: 2px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 34px;
+      align-items: stretch;
+    }
+
+    .panel,
+    .node,
+    .step,
+    .evidence-cell,
+    .check-row,
+    .mini-box {
+      border: 2px solid var(--ink);
+      background: #fff;
+    }
+
+    .panel {
+      min-height: 250px;
+      padding: 26px;
+      display: grid;
+      align-content: center;
+      gap: 18px;
+    }
+
+    .panel.orange {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .panel-title {
+      font-size: 31px;
+      font-weight: 950;
+      line-height: 1.15;
+    }
+
+    .panel-text {
+      font-size: 22px;
+      line-height: 1.35;
+      color: #282828;
+      font-weight: 700;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .tag {
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 6px 10px;
+      font-size: 16px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .tag.hot {
+      border-color: var(--orange);
+      color: var(--orange);
+      background: #fff8f3;
+    }
+
+    .balance {
+      display: grid;
+      grid-template-columns: 1fr 120px 1fr;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .scale {
+      position: relative;
+      height: 250px;
+    }
+
+    .scale::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 40px;
+      width: 4px;
+      height: 180px;
+      background: var(--ink);
+      transform: translateX(-50%);
+    }
+
+    .scale::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 82px;
+      height: 5px;
+      background: var(--orange);
+      transform: rotate(-7deg);
+    }
+
+    .scale-base {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 18px;
+      height: 5px;
+      background: var(--ink);
+    }
+
+    .model-compare {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .stack {
+      display: grid;
+      gap: 12px;
+      transform: rotate(-2deg);
+    }
+
+    .paper-strip {
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 12px 18px;
+      font-size: 23px;
+      font-weight: 850;
+    }
+
+    .mental-model {
+      position: relative;
+      height: 310px;
+    }
+
+    .node {
+      position: absolute;
+      width: 150px;
+      min-height: 76px;
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 950;
+      border-radius: 8px;
+    }
+
+    .node.main {
+      width: 188px;
+      min-height: 96px;
+      left: 50%;
+      top: 105px;
+      transform: translateX(-50%);
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      font-size: 27px;
+    }
+
+    .node.n1 { left: 22px; top: 16px; }
+    .node.n2 { right: 24px; top: 16px; }
+    .node.n3 { left: 34px; bottom: 16px; }
+    .node.n4 { right: 30px; bottom: 16px; }
+
+    .line {
+      position: absolute;
+      height: 3px;
+      background: var(--orange);
+      transform-origin: left center;
+    }
+
+    .l1 { width: 175px; left: 166px; top: 84px; transform: rotate(22deg); }
+    .l2 { width: 168px; left: 346px; top: 84px; transform: rotate(158deg); }
+    .l3 { width: 160px; left: 170px; top: 242px; transform: rotate(-24deg); }
+    .l4 { width: 160px; left: 350px; top: 242px; transform: rotate(204deg); }
+
+    .soil-flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+
+    .step {
+      min-height: 235px;
+      padding: 20px 14px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+      position: relative;
+      border-radius: 8px;
+    }
+
+    .step::after {
+      content: "→";
+      position: absolute;
+      right: -25px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--orange);
+      font-size: 42px;
+      font-weight: 950;
+    }
+
+    .step:last-child::after {
+      content: "";
+    }
+
+    .step-no {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      background: var(--orange);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 20px;
+      font-weight: 950;
+      margin-bottom: 14px;
+    }
+
+    .step-title {
+      font-size: 29px;
+      font-weight: 950;
+      margin-bottom: 10px;
+    }
+
+    .step-text {
+      font-size: 18px;
+      line-height: 1.35;
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .funnel {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .funnel-shape {
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+    }
+
+    .funnel-level {
+      height: 60px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      background: #fff;
+      font-size: 23px;
+      font-weight: 950;
+    }
+
+    .f1 { width: 430px; }
+    .f2 { width: 350px; }
+    .f3 { width: 260px; border-color: var(--orange); background: var(--orange-soft); }
+    .f4 { width: 180px; }
+
+    .predict-path {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .prediction-card {
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 18px 14px;
+      display: grid;
+      align-content: center;
+      text-align: center;
+      min-height: 230px;
+      position: relative;
+    }
+
+    .prediction-card.hot {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .prediction-card:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -23px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--orange);
+      font-size: 36px;
+      font-weight: 950;
+      z-index: 2;
+    }
+
+    .prediction-title {
+      font-size: 26px;
+      font-weight: 950;
+      margin-bottom: 12px;
+    }
+
+    .prediction-text {
+      font-size: 18px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .evidence-cell {
+      min-height: 128px;
+      padding: 18px;
+      display: grid;
+      align-content: center;
+      gap: 8px;
+    }
+
+    .evidence-cell.hot {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .cell-title {
+      font-size: 26px;
+      font-weight: 950;
+    }
+
+    .cell-text {
+      font-size: 18px;
+      color: var(--muted);
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .transform {
+      display: grid;
+      grid-template-columns: 1fr 110px 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .big-arrow {
+      color: var(--orange);
+      font-size: 64px;
+      font-weight: 950;
+      text-align: center;
+    }
+
+    .output-map {
+      display: grid;
+      gap: 10px;
+    }
+
+    .mini-box {
+      padding: 13px 14px;
+      font-size: 21px;
+      font-weight: 900;
+      border-color: var(--line);
+    }
+
+    .feedback-loop {
+      display: grid;
+      grid-template-columns: 1fr 150px 1fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .loop-arrow {
+      display: grid;
+      gap: 16px;
+      justify-items: center;
+      color: var(--orange);
+      font-size: 42px;
+      font-weight: 950;
+    }
+
+    .loop-label {
+      color: var(--muted);
+      font-size: 17px;
+      font-weight: 850;
+      text-align: center;
+    }
+
+    .transfer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 34px;
+      align-items: center;
+    }
+
+    .context {
+      min-height: 260px;
+      border: 2px solid var(--ink);
+      background: #fff;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .context.hot {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .context-title {
+      font-size: 34px;
+      font-weight: 950;
+      margin-bottom: 12px;
+    }
+
+    .context-text {
+      font-size: 21px;
+      line-height: 1.35;
+      color: #333;
+      font-weight: 750;
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 18px;
+    }
+
+    .check-row {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      align-items: center;
+      min-height: 68px;
+      padding: 10px 14px;
+      gap: 12px;
+    }
+
+    .check-row .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--orange);
+      color: var(--orange);
+      font-size: 23px;
+      font-weight: 950;
+    }
+
+    .check-row .text {
+      font-size: 21px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .control-loop {
+      position: relative;
+      height: 330px;
+      display: grid;
+      place-items: center;
+    }
+
+    .center-claim {
+      width: 340px;
+      min-height: 120px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 3px solid var(--orange);
+      background: var(--orange-soft);
+      font-size: 32px;
+      line-height: 1.25;
+      font-weight: 950;
+      z-index: 2;
+      padding: 18px;
+    }
+
+    .loop-node {
+      position: absolute;
+      width: 142px;
+      height: 70px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      background: #fff;
+      font-size: 22px;
+      font-weight: 950;
+      text-align: center;
+    }
+
+    .ln1 { top: 0; left: 50%; transform: translateX(-50%); }
+    .ln2 { top: 96px; right: 74px; }
+    .ln3 { bottom: 0; right: 160px; }
+    .ln4 { bottom: 0; left: 160px; }
+    .ln5 { top: 96px; left: 74px; }
+
+    .loop-ring {
+      position: absolute;
+      width: 520px;
+      height: 260px;
+      border: 4px solid var(--orange);
+      border-left-style: dashed;
+      border-bottom-style: dashed;
+      border-radius: 50%;
+      transform: rotate(-8deg);
+    }
+
+    .hint {
+      position: fixed;
+      left: 24px;
+      bottom: 22px;
+      color: #555;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 5px 8px;
+    }
+
+    @media (max-width: 860px) {
+      .deck {
+        padding: 0;
+      }
+
+      .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: none;
+        aspect-ratio: auto;
+        padding: 30px 24px 74px;
+      }
+
+      .slide::before {
+        inset: 10px;
+      }
+
+      h1 {
+        font-size: 28px;
+        margin: 14px 0;
+      }
+
+      .content {
+        height: calc(100% - 176px);
+        overflow: auto;
+        padding-right: 2px;
+      }
+
+      .two-col,
+      .balance,
+      .model-compare,
+      .funnel,
+      .transform,
+      .feedback-loop,
+      .transfer,
+      .checklist {
+        grid-template-columns: 1fr;
+      }
+
+      .soil-flow,
+      .predict-path {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .step::after,
+      .prediction-card:not(:last-child)::after {
+        content: "";
+      }
+
+      .takeaway {
+        left: 18px;
+        right: 92px;
+        bottom: 20px;
+        font-size: 14px;
+      }
+
+      .count {
+        right: 24px;
+        bottom: 29px;
+        font-size: 14px;
+      }
+
+      .hint {
+        display: none;
+      }
+    }
+
+    @media print {
+      body {
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck {
+        display: block;
+        padding: 0;
+      }
+
+      .slide {
+        display: block;
+        width: 100vw;
+        height: 56.25vw;
+        max-height: none;
+        box-shadow: none;
+        page-break-after: always;
+      }
+
+      .nav,
+      .hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-live="polite">
+    <section class="slide active" data-title="從「自己做」到「自己理解」">
+      <div class="topbar">
+        <div class="page-no">01</div>
+        <div><div class="course">AI 時代的自主學習</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>從「自己做」到「自己理解」</h1>
+      <div class="content two-col">
+        <div class="panel">
+          <div class="panel-title">完成任務</div>
+          <div class="panel-text">自己查資料、自己做報告、自己交出作品。</div>
+          <div class="tag-row"><span class="tag">外在主動</span><span class="tag">作品導向</span></div>
+        </div>
+        <div class="panel orange">
+          <div class="panel-title">建構理解</div>
+          <div class="panel-text">能說明問題、證據、推理與修正歷程。</div>
+          <div class="tag-row"><span class="tag hot">自己運作 SOIL</span><span class="tag hot">理解導向</span></div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>自主學習的核心不是作品，而是理解如何形成。</div>
+      <div class="count">1 / 12</div>
+    </section>
+
+    <section class="slide" data-title="AI 讓自主學習問題變尖銳">
+      <div class="topbar">
+        <div class="page-no">02</div>
+        <div><div class="course">AI 時代的自主學習</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>AI 讓自主學習問題變尖銳</h1>
+      <div class="content balance">
+        <div class="panel orange">
+          <div class="panel-title">AI 可以幫助</div>
+          <div class="panel-text">即時回饋、快速摘要、模擬觀點、降低起步門檻。</div>
+        </div>
+        <div class="scale"><div class="scale-base"></div></div>
+        <div class="panel">
+          <div class="panel-title">AI 也可能取代</div>
+          <div class="panel-text">直接產出答案，讓學生跳過提問、判斷與重建。</div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>AI 的問題不在能不能用，而在學生是否仍然思考。</div>
+      <div class="count">2 / 12</div>
+    </section>
+
+    <section class="slide" data-title="自主學習的認知本質">
+      <div class="topbar">
+        <div class="page-no">03</div>
+        <div><div class="course">AI 時代的自主學習</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>自主學習的認知本質</h1>
+      <div class="content model-compare">
+        <div class="stack">
+          <div class="paper-strip">資料 1</div>
+          <div class="paper-strip">資料 2</div>
+          <div class="paper-strip">資料 3</div>
+          <div class="paper-strip">更多資料...</div>
+        </div>
+        <div class="mental-model" aria-label="心理模型圖">
+          <div class="line l1"></div><div class="line l2"></div><div class="line l3"></div><div class="line l4"></div>
+          <div class="node n1">先備知識</div>
+          <div class="node n2">新證據</div>
+          <div class="node main">心理模型</div>
+          <div class="node n3">概念關係</div>
+          <div class="node n4">可用解釋</div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>資料很多不等於理解清楚。</div>
+      <div class="count">3 / 12</div>
+    </section>
+
+    <section class="slide" data-title="SOIL：自主學習的四段認知流程">
+      <div class="topbar">
+        <div class="page-no">04</div>
+        <div><div class="course">AI 時代的自主學習</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>SOIL：自主學習的四段認知流程</h1>
+      <div class="content soil-flow">
+        <div class="step"><div class="step-no">S</div><div class="step-title">選取</div><div class="step-text">形成問題與學習焦點</div></div>
+        <div class="step"><div class="step-no">O</div><div class="step-title">組織</div><div class="step-text">分類證據與關係</div></div>
+        <div class="step"><div class="step-no">I</div><div class="step-title">整合</div><div class="step-text">重建自己的理解</div></div>
+        <div class="step"><div class="step-no">L</div><div class="step-title">學習／遷移</div><div class="step-text">驗證、修正、用到新情境</div></div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>真正的自主學習，是學生能自己運作 SOIL。</div>
+      <div class="count">4 / 12</div>
+    </section>
+
+    <section class="slide" data-title="選取：先提問，不是先搜尋">
+      <div class="topbar">
+        <div class="page-no">05</div>
+        <div><div class="course">SOIL 選取</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>選取：先提問，不是先搜尋</h1>
+      <div class="content funnel">
+        <div class="funnel-shape">
+          <div class="funnel-level f1">模糊主題：AI 與學習</div>
+          <div class="funnel-level f2">我想知道什麼？</div>
+          <div class="funnel-level f3">可探究問題</div>
+          <div class="funnel-level f4">證據焦點</div>
+        </div>
+        <div class="panel orange">
+          <div class="panel-title">資料成為證據</div>
+          <div class="panel-text">問題先出現，搜尋才有篩選標準；否則只是把內容堆起來。</div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>沒有問題，搜尋只會變成資料漂流。</div>
+      <div class="count">5 / 12</div>
+    </section>
+
+    <section class="slide" data-title="選取：預測讓學習開始">
+      <div class="topbar">
+        <div class="page-no">06</div>
+        <div><div class="course">SOIL 選取</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>選取：預測讓學習開始</h1>
+      <div class="content predict-path">
+        <div class="prediction-card"><div class="prediction-title">初步猜測</div><div class="prediction-text">我先說出自己以為的答案。</div></div>
+        <div class="prediction-card"><div class="prediction-title">資料查證</div><div class="prediction-text">找證據，不是找漂亮句子。</div></div>
+        <div class="prediction-card hot"><div class="prediction-title">預測誤差</div><div class="prediction-text">發現原本想法被挑戰。</div></div>
+        <div class="prediction-card"><div class="prediction-title">修正模型</div><div class="prediction-text">把新的理解重組起來。</div></div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>AI 可以補充觀點，但不能取代學生先想。</div>
+      <div class="count">6 / 12</div>
+    </section>
+
+    <section class="slide" data-title="組織：從資料蒐集到證據分類">
+      <div class="topbar">
+        <div class="page-no">07</div>
+        <div><div class="course">SOIL 組織</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>組織：從資料蒐集到證據分類</h1>
+      <div class="content evidence-grid">
+        <div class="evidence-cell hot"><div class="cell-title">支持</div><div class="cell-text">哪些資料支持我的預測？</div></div>
+        <div class="evidence-cell"><div class="cell-title">反駁</div><div class="cell-text">哪些資料挑戰我的預測？</div></div>
+        <div class="evidence-cell"><div class="cell-title">補充</div><div class="cell-text">哪些資料讓解釋更完整？</div></div>
+        <div class="evidence-cell"><div class="cell-title">待查證</div><div class="cell-text">哪些說法還不能直接相信？</div></div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>資料要能回答問題，才算進入學習。</div>
+      <div class="count">7 / 12</div>
+    </section>
+
+    <section class="slide" data-title="整合：理解發生在重建時">
+      <div class="topbar">
+        <div class="page-no">08</div>
+        <div><div class="course">SOIL 整合</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>整合：理解發生在重建時</h1>
+      <div class="content transform">
+        <div class="panel">
+          <div class="panel-title">輸入很多</div>
+          <div class="panel-text">閱讀、摘要、AI 解釋，可能只帶來熟悉感。</div>
+        </div>
+        <div class="big-arrow">→</div>
+        <div class="output-map">
+          <div class="mini-box">用自己的話說明</div>
+          <div class="mini-box">畫出概念關係</div>
+          <div class="mini-box">舉出新的例子</div>
+          <div class="mini-box">教給另一個人</div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>熟悉感不是理解；能重建才是理解。</div>
+      <div class="count">8 / 12</div>
+    </section>
+
+    <section class="slide" data-title="AI 在整合階段應該是回饋者">
+      <div class="topbar">
+        <div class="page-no">09</div>
+        <div><div class="course">SOIL 整合</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>AI 在整合階段應該是回饋者</h1>
+      <div class="content feedback-loop">
+        <div class="panel orange">
+          <div class="panel-title">學生先生成</div>
+          <div class="panel-text">先用文字、圖像或口語重建自己的理解。</div>
+        </div>
+        <div class="loop-arrow">
+          <div>→</div>
+          <div class="loop-label">檢查漏洞</div>
+          <div>←</div>
+          <div class="loop-label">修正理解</div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">AI 再回饋</div>
+          <div class="panel-text">指出概念錯誤、邏輯漏洞與遺漏觀點。</div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>AI 可以幫學生看見問題，但不能替學生生成理解。</div>
+      <div class="count">9 / 12</div>
+    </section>
+
+    <section class="slide" data-title="學習／遷移：用新情境驗證理解">
+      <div class="topbar">
+        <div class="page-no">10</div>
+        <div><div class="course">SOIL 學習／遷移</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>學習／遷移：用新情境驗證理解</h1>
+      <div class="content transfer">
+        <div class="context">
+          <div class="context-title">原情境</div>
+          <div class="context-text">我能重述原本資料中的答案。</div>
+        </div>
+        <div class="context hot">
+          <div class="context-title">新情境</div>
+          <div class="context-text">我能面對反例、修正想法，並把理解用到新問題。</div>
+        </div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>能換情境使用，理解才真的站得住。</div>
+      <div class="count">10 / 12</div>
+    </section>
+
+    <section class="slide" data-title="教師如何看見學生是否真的自主學習">
+      <div class="topbar">
+        <div class="page-no">11</div>
+        <div><div class="course">歷程評量</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>教師如何看見學生是否真的自主學習</h1>
+      <div class="content checklist">
+        <div class="check-row"><div class="mark">✓</div><div class="text">一開始的問題</div></div>
+        <div class="check-row"><div class="mark">✓</div><div class="text">自己的初步預測</div></div>
+        <div class="check-row"><div class="mark">✓</div><div class="text">證據分類與判斷</div></div>
+        <div class="check-row"><div class="mark">✓</div><div class="text">用自己的話重建理解</div></div>
+        <div class="check-row"><div class="mark">✓</div><div class="text">驗證、反例與修正</div></div>
+        <div class="check-row"><div class="mark">✓</div><div class="text">AI 協助了哪些部分</div></div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>看歷程，才能判斷 AI 是工具還是代工。</div>
+      <div class="count">11 / 12</div>
+    </section>
+
+    <section class="slide" data-title="答案可以外包，理解不能委外">
+      <div class="topbar">
+        <div class="page-no">12</div>
+        <div><div class="course">總結</div><div class="orange-rule"></div></div>
+      </div>
+      <h1>答案可以外包，理解不能委外</h1>
+      <div class="content control-loop">
+        <div class="loop-ring"></div>
+        <div class="loop-node ln1">提問</div>
+        <div class="loop-node ln2">判斷</div>
+        <div class="loop-node ln3">整合</div>
+        <div class="loop-node ln4">驗證</div>
+        <div class="loop-node ln5">遷移</div>
+        <div class="center-claim">自己運作<br>SOIL</div>
+      </div>
+      <div class="takeaway"><span class="bulb">!</span>自主學習不是把答案找出來，而是把理解建起來。</div>
+      <div class="count">12 / 12</div>
+    </section>
+  </main>
+
+  <div class="hint">鍵盤：← → / Space 切頁，Home / End 跳到首末頁</div>
+  <nav class="nav" aria-label="投影片導覽">
+    <button type="button" id="prev" aria-label="上一頁">‹</button>
+    <button type="button" id="next" aria-label="下一頁">›</button>
+  </nav>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let current = 0;
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, slideIndex) => {
+        slide.classList.toggle("active", slideIndex === current);
+      });
+      document.title = `${String(current + 1).padStart(2, "0")} - ${slides[current].dataset.title}`;
+    }
+
+    function nextSlide() {
+      showSlide(current + 1);
+    }
+
+    function prevSlide() {
+      showSlide(current - 1);
+    }
+
+    document.getElementById("next").addEventListener("click", nextSlide);
+    document.getElementById("prev").addEventListener("click", prevSlide);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+        event.preventDefault();
+        nextSlide();
+      }
+      if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        prevSlide();
+      }
+      if (event.key === "Home") {
+        event.preventDefault();
+        showSlide(0);
+      }
+      if (event.key === "End") {
+        event.preventDefault();
+        showSlide(slides.length - 1);
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
